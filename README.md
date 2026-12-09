@@ -77,18 +77,16 @@ print(result.metrics["annotators"]["ann_z"])
 
 ### Dataset shape
 
-Two shapes are common, and they call for different checks:
+annolint handles both common shapes without extra configuration:
 
-- **Aggregated** (one row per item, a single final label): the duplicate and
-  label-conflict checks are what you want.
-- **Pre-aggregation** (several rows per item, one per annotator): repeated
-  inputs and differing labels are expected, so the duplicate and conflict
-  checks will be noisy. Run the agreement check on its own:
-
-  ```python
-  from annolint import audit, AnnotatorAgreementCheck
-  report = audit(dataset, checks=[AnnotatorAgreementCheck()])
-  ```
+- **Aggregated** (one row per item, a single final label): duplicate and
+  label-conflict checks flag repeated inputs and contradictory labels.
+- **Pre-aggregation** (several rows per item, one per annotator): the same item
+  seen by different annotators is not a duplicate, and their disagreement on a
+  label is not a conflict. When examples carry an `annotator`, the duplicate and
+  conflict checks group by annotator, so cross-annotator repetition is left to
+  the agreement check. A single annotator who repeats an input or contradicts
+  their own earlier label is still flagged.
 
 ## Library
 
