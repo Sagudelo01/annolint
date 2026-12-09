@@ -5,35 +5,46 @@ from collections import defaultdict
 from ..dataset import Dataset
 from ..models import CheckResult, Issue, Severity
 from ..text import jaccard, normalize
-from .base import build_blocking, example_ref
+from .base import build_blocking, different_annotators, example_ref
 
 
 class LabelConflictCheck:
-    """Flag identical inputs that carry more than one distinct label."""
+    """Flag identical inputs that carry more than one distinct label.
+
+    When examples carry an annotator, inputs are grouped per annotator, so
+    disagreement between annotators on the same item is left to the agreement
+    check; only a single annotator contradicting themselves is flagged here.
+    """
 
     name = "label_conflicts"
 
     def run(self, dataset: Dataset) -> CheckResult:
-        groups: dict[str, list[tuple[str, str]]] = defaultdict(list)
+        groups: dict[tuple[str, str | None], list[tuple[str, str]]] = defaultdict(list)
         for index, example in enumerate(dataset):
             if example.label is None:
                 continue
-            groups[normalize(example.input)].append((example_ref(example, index), example.label))
+            key = (normalize(example.input), example.annotator)
+            groups[key].append((example_ref(example, index), example.label))
 
         issues: list[Issue] = []
-        for members in groups.values():
+        for (_, annotator), members in groups.items():
             labels = {label for _, label in members}
             if len(labels) > 1:
+                message = (
+                    f"identical input labeled {len(labels)} different ways: "
+                    + ", ".join(sorted(labels))
+                )
+                details: dict[str, object] = {"labels": sorted(labels)}
+                if annotator is not None:
+                    message += f" (annotator {annotator})"
+                    details["annotator"] = annotator
                 issues.append(
                     Issue(
                         check=self.name,
                         severity=Severity.ERROR,
-                        message=(
-                            f"identical input labeled {len(labels)} different ways: "
-                            + ", ".join(sorted(labels))
-                        ),
+                        message=message,
                         example_ids=[ref for ref, _ in members],
-                        details={"labels": sorted(labels)},
+                        details=details,
                     )
                 )
 
@@ -68,6 +79,8 @@ class NearLabelConflictCheck:
                 continue
             if block.normals[a] == block.normals[b]:
                 continue  # exact conflict, reported by LabelConflictCheck
+            if different_annotators(ex_a, ex_b):
+                continue  # disagreement across annotators, measured by agreement check
             score = jaccard(block.signatures[a], block.signatures[b])
             if score >= self.threshold:
                 issues.append(

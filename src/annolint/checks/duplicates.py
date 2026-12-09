@@ -5,30 +5,42 @@ from collections import defaultdict
 from ..dataset import Dataset
 from ..models import CheckResult, Issue, Severity
 from ..text import jaccard, normalize
-from .base import build_blocking, example_ref
+from .base import build_blocking, different_annotators, example_ref
 
 
 class ExactDuplicateCheck:
-    """Flag groups of examples whose inputs are identical after normalization."""
+    """Flag groups of examples whose inputs are identical after normalization.
+
+    When examples carry an annotator, inputs are grouped per annotator, so the
+    same item labeled by several people is not counted as a duplicate; only a
+    single annotator repeating an input is.
+    """
 
     name = "exact_duplicates"
 
     def run(self, dataset: Dataset) -> CheckResult:
-        groups: dict[str, list[str]] = defaultdict(list)
+        groups: dict[tuple[str, str | None], list[str]] = defaultdict(list)
         for index, example in enumerate(dataset):
-            groups[normalize(example.input)].append(example_ref(example, index))
+            key = (normalize(example.input), example.annotator)
+            groups[key].append(example_ref(example, index))
 
         issues: list[Issue] = []
         redundant = 0
-        for refs in groups.values():
+        for (_, annotator), refs in groups.items():
             if len(refs) > 1:
                 redundant += len(refs) - 1
+                message = f"{len(refs)} examples share an identical input"
+                details = {}
+                if annotator is not None:
+                    message += f" (annotator {annotator})"
+                    details["annotator"] = annotator
                 issues.append(
                     Issue(
                         check=self.name,
                         severity=Severity.WARNING,
-                        message=f"{len(refs)} examples share an identical input",
+                        message=message,
                         example_ids=refs,
+                        details=details,
                     )
                 )
 
@@ -56,6 +68,8 @@ class NearDuplicateCheck:
         for a, b in block.candidates:
             if block.normals[a] == block.normals[b]:
                 continue  # exact duplicate, reported by ExactDuplicateCheck
+            if different_annotators(dataset[a], dataset[b]):
+                continue  # same item seen by different annotators
             score = jaccard(block.signatures[a], block.signatures[b])
             if score >= self.threshold:
                 issues.append(

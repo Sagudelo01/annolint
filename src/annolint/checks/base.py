@@ -14,6 +14,15 @@ def example_ref(example: Example, index: int) -> str:
     return example.id if example.id is not None else f"#{index}"
 
 
+def different_annotators(a: Example, b: Example) -> bool:
+    """True when both examples name an annotator and the two differ.
+
+    Used to tell genuine duplication from the same item being seen by several
+    annotators, which is the agreement check's concern rather than a defect.
+    """
+    return a.annotator is not None and b.annotator is not None and a.annotator != b.annotator
+
+
 @dataclass
 class Blocking:
     """Precomputed signatures and candidate pairs for similarity checks."""
