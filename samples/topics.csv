@@ -1,11 +1,11 @@
-id,text,label,annotator
-t1,The central bank raised interest rates by half a point,finance,ann_a
-t2,The striker scored twice in the second half,sports,ann_b
-t3,Researchers sequenced the genome of a deep-sea microbe,science,ann_a
-t4,The central bank raised interest rates by half a point,finance,ann_c
-t5,Lawmakers debated the new immigration bill for hours,politics,ann_b
-t6,The striker scored a hat-trick in the second half,sports,ann_a
-t7,The quarterly earnings beat analyst expectations,finance,ann_c
-t8,Lawmakers debated the new immigration bill for hours,world,ann_a
-t9,A new telescope captured images of a distant galaxy,science,ann_b
-t10,The coach announced the starting lineup for the final,sports,ann_c
+id,text,label
+t1,The central bank raised interest rates by half a point,finance
+t2,The striker scored twice in the second half,sports
+t3,Researchers sequenced the genome of a deep-sea microbe,science
+t4,The central bank raised interest rates by half a point,finance
+t5,Lawmakers debated the new immigration bill for hours,politics
+t6,The striker scored a hat-trick in the second half,sports
+t7,The quarterly earnings beat analyst expectations,finance
+t8,Lawmakers debated the new immigration bill for hours,world
+t9,A new telescope captured images of a distant galaxy,science
+t10,The coach announced the starting lineup for the final,sports
