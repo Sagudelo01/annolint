@@ -1,0 +1,12 @@
+{"id": "s1", "text": "The battery lasts all day and the screen is gorgeous.", "label": "positive", "annotator": "ann_a"}
+{"id": "s2", "text": "Shipping took three weeks and the box arrived crushed.", "label": "negative", "annotator": "ann_a"}
+{"id": "s3", "text": "It works exactly as described, no complaints at all.", "label": "positive", "annotator": "ann_b"}
+{"id": "s4", "text": "The battery lasts all day and the screen is gorgeous.", "label": "positive", "annotator": "ann_c"}
+{"id": "s5", "text": "Customer support never answered any of my three emails.", "label": "negative", "annotator": "ann_b"}
+{"id": "s6", "text": "The battery lasts all day and the screen is gorgeous overall.", "label": "negative", "annotator": "ann_c"}
+{"id": "s7", "text": "Setup was painless and the app is intuitive.", "label": "positive", "annotator": "ann_a"}
+{"id": "s8", "text": "It stopped charging after two days of light use.", "label": "negative", "annotator": "ann_b"}
+{"id": "s9", "text": "Customer support never answered any of my three emails.", "label": "neutral", "annotator": "ann_c"}
+{"id": "s10", "text": "Decent value for the price, nothing special.", "label": "neutral", "annotator": "ann_a"}
+{"id": "s11", "text": "The packaging was nice.", "label": "positive", "annotator": "ann_b"}
+{"id": "s12", "text": "Would buy again, this exceeded my expectations completely.", "label": "positive", "annotator": "ann_a"}
