@@ -48,11 +48,47 @@ duplicates.
 | `near_duplicates` | warning | Inputs that are highly similar but not identical |
 | `label_conflicts` | error | Identical inputs annotated with different labels |
 | `near_label_conflicts` | error | Near-identical inputs that disagree on their label |
+| `annotator_agreement` | warning | Low inter-annotator agreement and outlier annotators |
 
 Normalization lowercases text, strips accents and collapses whitespace.
 Near-duplicate detection compares word n-gram shingles with Jaccard
 similarity, using shingle-based blocking so only inputs that already share
 n-grams are scored against each other.
+
+## Annotator agreement
+
+When examples carry an `annotator` field and the same input is labeled by more
+than one person, annolint treats each distinct input as an item and measures
+how much the annotators agree. It reports Krippendorff's alpha (nominal) over
+all multiply-annotated items and mean pairwise Cohen's kappa, and keeps
+per-annotator statistics: how many items each person labeled, their label
+distribution, their mean kappa against others, and how often they side with
+the majority. An annotator whose agreement with the majority sits more than one
+standard deviation below the group is flagged as an outlier.
+
+```python
+from annolint import load_dataset, AnnotatorAgreementCheck
+
+dataset = load_dataset("samples/toxicity.jsonl")
+result = AnnotatorAgreementCheck().run(dataset)
+print(result.metrics["krippendorff_alpha"])
+print(result.metrics["annotators"]["ann_z"])
+```
+
+### Dataset shape
+
+Two shapes are common, and they call for different checks:
+
+- **Aggregated** (one row per item, a single final label): the duplicate and
+  label-conflict checks are what you want.
+- **Pre-aggregation** (several rows per item, one per annotator): repeated
+  inputs and differing labels are expected, so the duplicate and conflict
+  checks will be noisy. Run the agreement check on its own:
+
+  ```python
+  from annolint import audit, AnnotatorAgreementCheck
+  report = audit(dataset, checks=[AnnotatorAgreementCheck()])
+  ```
 
 ## Library
 
