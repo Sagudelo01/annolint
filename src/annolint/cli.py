@@ -8,6 +8,7 @@ import typer
 from . import __version__
 from .audit import audit
 from .checks import (
+    AnnotatorAgreementCheck,
     Check,
     ExactDuplicateCheck,
     LabelConflictCheck,
@@ -57,8 +58,11 @@ def _print_report(report: AuditReport) -> None:
         typer.echo("")
         typer.echo(header)
         typer.echo("-" * len(header))
+        if result.summary:
+            typer.echo(f"  {result.summary}")
         if not result.issues:
-            typer.echo("  clean")
+            if not result.summary:
+                typer.echo("  clean")
             continue
         for issue in result.issues:
             refs = ", ".join(issue.example_ids)
@@ -99,6 +103,7 @@ def check(
         NearDuplicateCheck(threshold=near_threshold),
         LabelConflictCheck(),
         NearLabelConflictCheck(threshold=near_threshold),
+        AnnotatorAgreementCheck(),
     ]
     report = audit(data, checks=checks)
     _print_report(report)

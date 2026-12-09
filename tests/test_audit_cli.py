@@ -23,6 +23,7 @@ def test_audit_runs_default_checks():
         "near_duplicates",
         "label_conflicts",
         "near_label_conflicts",
+        "annotator_agreement",
     }
     assert report.has_errors
 
