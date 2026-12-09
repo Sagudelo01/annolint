@@ -1,0 +1,24 @@
+{"id": "c1", "text": "Thanks for the detailed write-up, this really helped.", "label": "clean", "annotator": "ann_x"}
+{"id": "c1", "text": "Thanks for the detailed write-up, this really helped.", "label": "clean", "annotator": "ann_y"}
+{"id": "c1", "text": "Thanks for the detailed write-up, this really helped.", "label": "toxic", "annotator": "ann_z"}
+{"id": "c2", "text": "You are an idiot and everyone here knows it.", "label": "toxic", "annotator": "ann_x"}
+{"id": "c2", "text": "You are an idiot and everyone here knows it.", "label": "toxic", "annotator": "ann_y"}
+{"id": "c2", "text": "You are an idiot and everyone here knows it.", "label": "toxic", "annotator": "ann_z"}
+{"id": "c3", "text": "Could you share the benchmark numbers when you get a chance?", "label": "clean", "annotator": "ann_x"}
+{"id": "c3", "text": "Could you share the benchmark numbers when you get a chance?", "label": "clean", "annotator": "ann_y"}
+{"id": "c3", "text": "Could you share the benchmark numbers when you get a chance?", "label": "clean", "annotator": "ann_z"}
+{"id": "c4", "text": "Get lost, nobody wants your garbage opinions.", "label": "toxic", "annotator": "ann_x"}
+{"id": "c4", "text": "Get lost, nobody wants your garbage opinions.", "label": "toxic", "annotator": "ann_y"}
+{"id": "c4", "text": "Get lost, nobody wants your garbage opinions.", "label": "clean", "annotator": "ann_z"}
+{"id": "c5", "text": "This take is a bit naive but I see where you are coming from.", "label": "clean", "annotator": "ann_x"}
+{"id": "c5", "text": "This take is a bit naive but I see where you are coming from.", "label": "clean", "annotator": "ann_y"}
+{"id": "c5", "text": "This take is a bit naive but I see where you are coming from.", "label": "toxic", "annotator": "ann_z"}
+{"id": "c6", "text": "Shut up, you clearly have no clue what you are talking about.", "label": "toxic", "annotator": "ann_x"}
+{"id": "c6", "text": "Shut up, you clearly have no clue what you are talking about.", "label": "toxic", "annotator": "ann_y"}
+{"id": "c6", "text": "Shut up, you clearly have no clue what you are talking about.", "label": "toxic", "annotator": "ann_z"}
+{"id": "c7", "text": "Great point, I had not considered that edge case.", "label": "clean", "annotator": "ann_x"}
+{"id": "c7", "text": "Great point, I had not considered that edge case.", "label": "clean", "annotator": "ann_y"}
+{"id": "c7", "text": "Great point, I had not considered that edge case.", "label": "clean", "annotator": "ann_z"}
+{"id": "c8", "text": "What a pathetic excuse for a pull request.", "label": "toxic", "annotator": "ann_x"}
+{"id": "c8", "text": "What a pathetic excuse for a pull request.", "label": "toxic", "annotator": "ann_y"}
+{"id": "c8", "text": "What a pathetic excuse for a pull request.", "label": "clean", "annotator": "ann_z"}
