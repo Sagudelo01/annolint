@@ -40,6 +40,14 @@ usable as a gate in CI. Pass `--no-fail-on-error` to always exit zero, or
 `--near-threshold` to tune how similar two inputs must be to count as near
 duplicates.
 
+Reports can be written in other formats with `--format` (`text`, `json`,
+`markdown`, `html`) and saved with `--output`:
+
+```bash
+annolint check samples/sentiment.jsonl --format html --output report.html
+annolint check samples/sentiment.jsonl --format json | jq .score
+```
+
 ## Checks
 
 | Check | Severity | What it finds |
@@ -48,6 +56,9 @@ duplicates.
 | `near_duplicates` | warning | Inputs that are highly similar but not identical |
 | `label_conflicts` | error | Identical inputs annotated with different labels |
 | `near_label_conflicts` | error | Near-identical inputs that disagree on their label |
+| `class_imbalance` | warning | A label distribution skewed past a set ratio |
+| `length` | error / warning | Empty, very short, or outlier-length inputs |
+| `pii` | warning | Emails, phone numbers, SSNs, IPs, and Luhn-valid card numbers |
 | `annotator_agreement` | warning | Low inter-annotator agreement and outlier annotators |
 
 Normalization lowercases text, strips accents and collapses whitespace.
@@ -87,6 +98,37 @@ annolint handles both common shapes without extra configuration:
   conflict checks group by annotator, so cross-annotator repetition is left to
   the agreement check. A single annotator who repeats an input or contradicts
   their own earlier label is still flagged.
+
+## Quality score
+
+Every report carries an overall score from 0 to 100 with a letter grade. The
+score is a weighted mean of per-dimension sub-scores over the dimensions that
+apply to the dataset:
+
+- **consistency** and **duplication** and **integrity** lose points in
+  proportion to the fraction of examples their checks implicate (consistency,
+  being error-level, is weighted more heavily).
+- **balance** is scored against a uniform label distribution.
+- **agreement** follows Krippendorff's alpha, and is only included when the
+  dataset has multiple annotators.
+
+```python
+from annolint import load_dataset, audit, score_report
+
+report = audit(load_dataset("samples/sentiment.jsonl"))
+score = score_report(report)
+print(score.overall, score.grade, score.components)
+```
+
+Reports render to JSON, Markdown and a standalone HTML page with no external
+assets:
+
+```python
+from annolint import to_json, to_markdown, to_html
+
+print(to_json(report))
+open("report.html", "w").write(to_html(report))
+```
 
 ## Library
 
