@@ -23,13 +23,21 @@ def test_audit_runs_default_checks():
         "near_duplicates",
         "label_conflicts",
         "near_label_conflicts",
+        "class_imbalance",
+        "length",
+        "pii",
         "annotator_agreement",
     }
     assert report.has_errors
 
 
 def test_audit_clean_dataset_has_no_errors():
-    data = Dataset([Example(input="a", label="x"), Example(input="b", label="y")])
+    data = Dataset(
+        [
+            Example(input="the first unremarkable sentence", label="x"),
+            Example(input="a second distinct sentence here", label="y"),
+        ]
+    )
     report = audit(data)
     assert not report.has_errors
     assert report.issues == []

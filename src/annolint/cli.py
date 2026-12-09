@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
@@ -10,14 +11,19 @@ from .audit import audit
 from .checks import (
     AnnotatorAgreementCheck,
     Check,
+    ClassImbalanceCheck,
     ExactDuplicateCheck,
     LabelConflictCheck,
+    LengthCheck,
     NearDuplicateCheck,
     NearLabelConflictCheck,
+    PIICheck,
 )
 from .dataset import DatasetError, load_dataset
 from .models import Severity
+from .render import to_html, to_json, to_markdown
 from .report import AuditReport
+from .scoring import QualityScore, score_report
 
 app = typer.Typer(
     help="Audit labeled and annotated datasets for quality issues.",
@@ -26,6 +32,13 @@ app = typer.Typer(
 )
 
 _SEVERITY_MARK = {Severity.ERROR: "ERROR", Severity.WARNING: "WARN", Severity.INFO: "INFO"}
+
+
+class Format(StrEnum):
+    TEXT = "text"
+    JSON = "json"
+    MARKDOWN = "markdown"
+    HTML = "html"
 
 
 def _version_callback(value: bool) -> None:
@@ -44,36 +57,56 @@ def main(
     pass
 
 
-def _print_report(report: AuditReport) -> None:
-    typer.echo(f"Dataset: {report.source or '<unknown>'}")
-    typer.echo(f"Examples: {report.example_count}")
-    typer.echo("")
-
+def _text_report(report: AuditReport, score: QualityScore) -> str:
+    lines = [
+        f"Dataset: {report.source or '<unknown>'}",
+        f"Examples: {report.example_count}",
+        f"Score: {score.overall}/100 ({score.grade})",
+    ]
+    components = "  ".join(f"{dim}={val}" for dim, val in score.components.items())
+    if components:
+        lines.append(f"  {components}")
     counts = report.issues_by_severity()
-    summary = ", ".join(f"{counts[sev]} {sev.value}" for sev in Severity)
-    typer.echo(f"Issues: {summary}")
+    lines.append("")
+    lines.append("Issues: " + ", ".join(f"{counts[sev]} {sev.value}" for sev in Severity))
 
     for result in report.results:
         header = f"{result.check} ({len(result.issues)})"
-        typer.echo("")
-        typer.echo(header)
-        typer.echo("-" * len(header))
+        lines += ["", header, "-" * len(header)]
         if result.summary:
-            typer.echo(f"  {result.summary}")
+            lines.append(f"  {result.summary}")
         if not result.issues:
             if not result.summary:
-                typer.echo("  clean")
+                lines.append("  clean")
             continue
         for issue in result.issues:
-            refs = ", ".join(issue.example_ids)
-            typer.echo(f"  [{_SEVERITY_MARK[issue.severity]}] {issue.message}")
-            if refs:
-                typer.echo(f"         examples: {refs}")
+            lines.append(f"  [{_SEVERITY_MARK[issue.severity]}] {issue.message}")
+            if issue.example_ids:
+                lines.append(f"         examples: {', '.join(issue.example_ids)}")
+    return "\n".join(lines)
+
+
+def _render(report: AuditReport, score: QualityScore, fmt: Format) -> str:
+    if fmt is Format.JSON:
+        return to_json(report, score)
+    if fmt is Format.MARKDOWN:
+        return to_markdown(report, score)
+    if fmt is Format.HTML:
+        return to_html(report, score)
+    return _text_report(report, score)
 
 
 @app.command()
 def check(
     dataset: Annotated[Path, typer.Argument(help="Path to a .jsonl, .json or .csv dataset.")],
+    fmt: Annotated[
+        Format,
+        typer.Option("--format", "-f", help="Report format."),
+    ] = Format.TEXT,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Write the report to a file instead of stdout."),
+    ] = None,
     near_threshold: Annotated[
         float,
         typer.Option(
@@ -91,7 +124,7 @@ def check(
         ),
     ] = True,
 ) -> None:
-    """Run the quality checks over a dataset and print a report."""
+    """Run the quality checks over a dataset and write a report."""
     try:
         data = load_dataset(dataset)
     except DatasetError as exc:
@@ -103,10 +136,20 @@ def check(
         NearDuplicateCheck(threshold=near_threshold),
         LabelConflictCheck(),
         NearLabelConflictCheck(threshold=near_threshold),
+        ClassImbalanceCheck(),
+        LengthCheck(),
+        PIICheck(),
         AnnotatorAgreementCheck(),
     ]
     report = audit(data, checks=checks)
-    _print_report(report)
+    score = score_report(report)
+    rendered = _render(report, score, fmt)
+
+    if output is not None:
+        output.write_text(rendered + "\n", encoding="utf-8")
+        typer.echo(f"wrote {fmt.value} report to {output}")
+    else:
+        typer.echo(rendered)
 
     if fail_on_error and report.has_errors:
         raise typer.Exit(code=1)
