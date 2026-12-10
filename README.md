@@ -1,13 +1,19 @@
 # annolint
 
+[![CI](https://github.com/Sagudelo01/annolint/actions/workflows/ci.yml/badge.svg)](https://github.com/Sagudelo01/annolint/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/annolint.svg)](https://pypi.org/project/annolint/)
+[![Python](https://img.shields.io/pypi/pyversions/annolint.svg)](https://pypi.org/project/annolint/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Audit labeled and annotated datasets for quality issues before you train or
 evaluate a model on them. annolint reads a dataset, runs a set of checks over
-it, and reports the problems it finds: duplicated examples, contradictory
-labels, and more in later releases.
+it, and produces a quality report with an overall score.
 
 It is a command-line tool and a small Python library. There are no required
 network calls and no paid services; an optional guideline linter can use your
 own LLM API key, but nothing else does.
+
+A sample report is committed under [`docs/sample-report.md`](docs/sample-report.md).
 
 ## Install
 
