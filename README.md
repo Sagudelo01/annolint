@@ -150,6 +150,29 @@ from annolint import audit, NearDuplicateCheck, LabelConflictCheck
 report = audit(dataset, checks=[NearDuplicateCheck(threshold=0.9), LabelConflictCheck()])
 ```
 
+## Guideline linter (optional)
+
+annolint can also review an annotation guidelines document for ambiguous or
+contradictory rules using a large language model. This is the only feature that
+makes a network call, it is entirely optional, and the core audit never uses it.
+
+It talks to any OpenAI-compatible chat completions endpoint with your own API
+key, read from `ANNOLINT_API_KEY` (or `OPENAI_API_KEY`). The endpoint and model
+default to OpenAI but can point anywhere, including a local server:
+
+```bash
+export ANNOLINT_API_KEY=sk-...
+annolint guidelines samples/guidelines.md
+
+# Or a local OpenAI-compatible server, no data leaves your machine:
+export ANNOLINT_API_KEY=ollama
+export ANNOLINT_BASE_URL=http://localhost:11434/v1
+annolint guidelines samples/guidelines.md --model llama3.1
+```
+
+The guidelines text is sent to the endpoint only when you run this command.
+Without a key the command exits with an error and makes no request.
+
 ## Development
 
 ```bash
