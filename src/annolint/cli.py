@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -20,6 +21,7 @@ from .checks import (
     PIICheck,
 )
 from .dataset import DatasetError, load_dataset
+from .guidelines import GuidelineLintError, LLMConfig, lint_guidelines
 from .models import Severity
 from .render import to_html, to_json, to_markdown
 from .report import AuditReport
@@ -153,3 +155,66 @@ def check(
 
     if fail_on_error and report.has_errors:
         raise typer.Exit(code=1)
+
+
+@app.command()
+def guidelines(
+    path: Annotated[Path, typer.Argument(help="Path to an annotation guidelines document.")],
+    model: Annotated[
+        str | None,
+        typer.Option("--model", help="Model name (default: env ANNOLINT_MODEL or gpt-4o-mini)."),
+    ] = None,
+    base_url: Annotated[
+        str | None,
+        typer.Option("--base-url", help="OpenAI-compatible base URL (default: env or OpenAI)."),
+    ] = None,
+    as_json: Annotated[
+        bool,
+        typer.Option("--json", help="Emit findings as JSON."),
+    ] = False,
+) -> None:
+    """Lint annotation guidelines with an LLM for ambiguity and contradictions.
+
+    This is the only command that contacts a network service. It reads your API
+    key from ANNOLINT_API_KEY (or OPENAI_API_KEY) and sends the guidelines text
+    to the configured endpoint only when you run it.
+    """
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+
+    config = LLMConfig.from_env(model=model, base_url=base_url)
+    try:
+        report = lint_guidelines(text, config)
+    except GuidelineLintError as exc:
+        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        raise typer.Exit(code=2) from exc
+
+    if as_json:
+        payload = {
+            "model": report.model,
+            "findings": [
+                {
+                    "kind": f.kind,
+                    "severity": f.severity.value,
+                    "quote": f.quote,
+                    "explanation": f.explanation,
+                    "suggestion": f.suggestion,
+                }
+                for f in report.findings
+            ],
+        }
+        typer.echo(json.dumps(payload, indent=2, ensure_ascii=False))
+        return
+
+    typer.echo(f"Model: {report.model}")
+    typer.echo(f"Findings: {len(report.findings)}")
+    for finding in report.findings:
+        typer.echo("")
+        typer.echo(f"  [{_SEVERITY_MARK[finding.severity]}] {finding.kind}: {finding.explanation}")
+        if finding.quote:
+            typer.echo(f'         quote: "{finding.quote}"')
+        if finding.suggestion:
+            typer.echo(f"         fix: {finding.suggestion}")

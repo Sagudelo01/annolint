@@ -15,6 +15,13 @@ from .checks import (
     default_checks,
 )
 from .dataset import Dataset, DatasetError, load_dataset
+from .guidelines import (
+    GuidelineFinding,
+    GuidelineLintError,
+    GuidelineReport,
+    LLMConfig,
+    lint_guidelines,
+)
 from .metrics import build_reliability_table, cohen_kappa, krippendorff_alpha
 from .models import CheckResult, Example, Issue, Severity
 from .render import report_to_dict, to_html, to_json, to_markdown
@@ -34,7 +41,11 @@ __all__ = [
     "DatasetError",
     "Example",
     "ExactDuplicateCheck",
+    "GuidelineFinding",
+    "GuidelineLintError",
+    "GuidelineReport",
     "Issue",
+    "LLMConfig",
     "LabelConflictCheck",
     "LengthCheck",
     "NearDuplicateCheck",
@@ -47,6 +58,7 @@ __all__ = [
     "cohen_kappa",
     "default_checks",
     "krippendorff_alpha",
+    "lint_guidelines",
     "load_dataset",
     "report_to_dict",
     "score_report",
