@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>annolint report</title>
+<style>
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 2.5rem 1.25rem; background: #f6f8fa; color: #1f2328;
+  font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+main { max-width: 880px; margin: 0 auto; }
+h1 { font-size: 1.6rem; margin: 0 0 1.5rem; }
+.card { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 1.5rem; }
+.head { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; }
+.badge {
+  width: 96px; height: 96px; border-radius: 50%; display: grid; place-content: center;
+  color: #fff; background: #cf222e; flex: none;
+}
+.badge strong { font-size: 2rem; line-height: 1; }
+.badge span { font-size: .8rem; opacity: .9; }
+.meta { flex: 1; min-width: 220px; }
+.meta .src { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: #57606a; }
+.counts { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+.pill { border-radius: 2rem; padding: .15rem .7rem; font-size: .85rem; border: 1px solid #d0d7de; }
+.pill.error { background: #ffebe9; border-color: #ffced0; }
+.pill.warning { background: #fff8c5; border-color: #f0e3a0; }
+.pill.info { background: #ddf4ff; border-color: #b6e3ff; }
+.components { display: flex; gap: .75rem; flex-wrap: wrap; margin-top: 1.5rem; }
+.component {
+  background: #f6f8fa; border: 1px solid #d0d7de; border-radius: 8px; padding: .6rem 1rem;
+  display: flex; flex-direction: column; min-width: 110px;
+}
+.component span { font-size: .8rem; color: #57606a; text-transform: capitalize; }
+.component strong { font-size: 1.4rem; }
+section { margin-top: 1.75rem; }
+section h2 { font-size: 1.1rem; margin: 0 0 .5rem; display: flex; align-items: center; gap: .5rem; }
+.count { font-size: .8rem; background: #eaeef2; border-radius: 2rem; padding: .05rem .6rem; color: #57606a; }
+.summary { color: #57606a; margin: 0 0 .5rem; }
+.clean { color: #1a7f37; margin: 0; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: .5rem .6rem; border-bottom: 1px solid #eaeef2; vertical-align: top; }
+th { color: #57606a; font-weight: 600; }
+.sev { font-size: .75rem; text-transform: uppercase; font-weight: 600; padding: .1rem .5rem; border-radius: 4px; }
+.sev-error { background: #ffebe9; color: #cf222e; }
+.sev-warning { background: #fff8c5; color: #9a6700; }
+.sev-info { background: #ddf4ff; color: #0969da; }
+footer { margin-top: 2rem; color: #8c959f; font-size: .8rem; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+<h1>Dataset quality report</h1>
+<div class="card">
+  <div class="head">
+    <div class="badge"><strong>57</strong><span>F</span></div>
+    <div class="meta">
+      <div class="src">samples/sentiment.jsonl</div>
+      <div>12 examples</div>
+      <div class="counts">
+        <span class="pill error">3 error</span>
+        <span class="pill warning">4 warning</span>
+        <span class="pill info">0 info</span>
+      </div>
+    </div>
+  </div>
+  <div class="components"><div class="component"><span>consistency</span><strong>38</strong></div><div class="component"><span>duplication</span><strong>58</strong></div><div class="component"><span>integrity</span><strong>100</strong></div><div class="component"><span>balance</span><strong>50</strong></div></div>
+</div>
+<section><h2>exact_duplicates <span class='count'>2</span></h2><table><thead><tr><th>Severity</th><th>Message</th><th>Examples</th></tr></thead><tbody><tr><td><span class='sev sev-warning'>warning</span></td><td>2 examples share an identical input</td><td>s1, s4</td></tr><tr><td><span class='sev sev-warning'>warning</span></td><td>2 examples share an identical input</td><td>s5, s9</td></tr></tbody></table></section><section><h2>near_duplicates <span class='count'>2</span></h2><table><thead><tr><th>Severity</th><th>Message</th><th>Examples</th></tr></thead><tbody><tr><td><span class='sev sev-warning'>warning</span></td><td>inputs are 89% similar</td><td>s1, s6</td></tr><tr><td><span class='sev sev-warning'>warning</span></td><td>inputs are 89% similar</td><td>s4, s6</td></tr></tbody></table></section><section><h2>label_conflicts <span class='count'>1</span></h2><table><thead><tr><th>Severity</th><th>Message</th><th>Examples</th></tr></thead><tbody><tr><td><span class='sev sev-error'>error</span></td><td>identical input labeled 2 different ways: negative, neutral</td><td>s5, s9</td></tr></tbody></table></section><section><h2>near_label_conflicts <span class='count'>2</span></h2><table><thead><tr><th>Severity</th><th>Message</th><th>Examples</th></tr></thead><tbody><tr><td><span class='sev sev-error'>error</span></td><td>89%-similar inputs disagree: &#x27;positive&#x27; vs &#x27;negative&#x27;</td><td>s1, s6</td></tr><tr><td><span class='sev sev-error'>error</span></td><td>89%-similar inputs disagree: &#x27;positive&#x27; vs &#x27;negative&#x27;</td><td>s4, s6</td></tr></tbody></table></section><section><h2>class_imbalance <span class='count'>0</span></h2><p class="summary">3 classes, imbalance 3.0:1</p><p class="clean">No issues.</p></section><section><h2>length <span class='count'>0</span></h2><p class="clean">No issues.</p></section><section><h2>pii <span class='count'>0</span></h2><p class="clean">No issues.</p></section><section><h2>annotator_agreement <span class='count'>0</span></h2><p class="summary">no multiply-annotated items to measure agreement</p><p class="clean">No issues.</p></section>
+<footer>Generated by annolint on 2026-12-10 05:59 UTC</footer>
+</main>
+</body>
+</html>
+
