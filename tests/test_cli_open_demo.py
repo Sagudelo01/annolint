@@ -34,6 +34,17 @@ def test_check_open_writes_default_html_and_opens(tmp_path, monkeypatch):
     assert opened and opened[0].startswith("file://")
 
 
+def test_check_open_prints_terminal_summary(tmp_path, monkeypatch):
+    _patch_browser(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    Path("data.csv").write_text(_CSV, encoding="utf-8")
+    result = runner.invoke(app, ["check", "data.csv", "--open"])
+    assert result.exit_code == 0
+    assert "Score:" in result.output
+    assert "exact_duplicates" in result.output
+    assert "wrote HTML report to" in result.output
+
+
 def test_check_open_respects_output_path(tmp_path, monkeypatch):
     _patch_browser(monkeypatch)
     monkeypatch.chdir(tmp_path)
@@ -43,6 +54,15 @@ def test_check_open_respects_output_path(tmp_path, monkeypatch):
     assert result.exit_code == 0
     assert Path("custom.html").exists()
     assert not Path("annolint-report.html").exists()
+
+
+def test_output_without_open_does_not_print_summary(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    Path("data.csv").write_text(_CSV, encoding="utf-8")
+    result = runner.invoke(app, ["check", "data.csv", "-f", "markdown", "-o", "r.md"])
+    assert result.exit_code == 0
+    assert "Score:" not in result.output
+    assert "wrote markdown report to" in result.output
 
 
 def test_demo_creates_dataset_and_report(tmp_path, monkeypatch):

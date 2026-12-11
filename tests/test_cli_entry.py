@@ -75,6 +75,18 @@ def test_main_bare_path_runs_check_and_opens(tmp_path, monkeypatch):
     assert opened and opened[0].startswith("file://")
 
 
+def test_main_bare_path_prints_summary(tmp_path, monkeypatch, capsys):
+    _patch_browser(monkeypatch)
+    monkeypatch.chdir(tmp_path)
+    Path("data.csv").write_text(_CSV, encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["annolint", "data.csv"])
+    with pytest.raises(SystemExit):
+        cli.run()
+    out = capsys.readouterr().out
+    assert "Score:" in out
+    assert "wrote HTML report to" in out
+
+
 def test_main_bare_path_still_fails_on_errors(tmp_path, monkeypatch):
     _patch_browser(monkeypatch)
     monkeypatch.chdir(tmp_path)

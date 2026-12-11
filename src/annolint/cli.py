@@ -196,6 +196,8 @@ def check(
     score = score_report(report)
 
     if open_browser:
+        typer.echo(_text_report(report, score, language))
+        typer.echo("")
         _write_and_open_html(report, score, output or Path("annolint-report.html"), language)
     elif output is not None:
         output.write_text(_render(report, score, fmt, language) + "\n", encoding="utf-8")
