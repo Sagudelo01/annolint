@@ -7,27 +7,27 @@
 
 Audit labeled and annotated datasets for quality issues before you train or
 evaluate a model on them. annolint reads a dataset, runs a set of checks over
-it, and produces a quality report with an overall score.
+it, and produces a quality report with an overall score. It is a command-line
+tool and a small Python library, with no paid services and no required network
+calls (an optional guideline linter can use your own LLM API key).
 
-It is a command-line tool and a small Python library. There are no required
-network calls and no paid services; an optional guideline linter can use your
-own LLM API key, but nothing else does.
+![annolint HTML report](docs/report-screenshot.jpg)
 
-A sample report is committed under [`docs/sample-report.md`](docs/sample-report.md).
-
-## Install
+## Quickstart
 
 ```bash
 pip install annolint
+
+# See it in action on a generated example dataset:
+annolint demo
+
+# Audit your own dataset and open the HTML report in your browser:
+annolint check yourfile.csv --open
 ```
 
-From source with [uv](https://docs.astral.sh/uv/):
-
-```bash
-git clone https://github.com/Sagudelo01/annolint
-cd annolint
-uv sync --extra dev
-```
+`annolint demo` writes a small example dataset with deliberate problems, checks
+it, and opens an HTML report so you can see what the tool finds. A copy of a
+report is committed under [`docs/sample-report.md`](docs/sample-report.md).
 
 ## Usage
 
@@ -53,6 +53,9 @@ Reports can be written in other formats with `--format` (`text`, `json`,
 annolint check samples/sentiment.jsonl --format html --output report.html
 annolint check samples/sentiment.jsonl --format json | jq .score
 ```
+
+Pass `--open` to write the HTML report and open it in your default browser; the
+path defaults to `annolint-report.html` when `--output` is not given.
 
 ## Checks
 
@@ -180,6 +183,14 @@ The guidelines text is sent to the endpoint only when you run this command.
 Without a key the command exits with an error and makes no request.
 
 ## Development
+
+From source with [uv](https://docs.astral.sh/uv/):
+
+```bash
+git clone https://github.com/Sagudelo01/annolint
+cd annolint
+uv sync --extra dev
+```
 
 ```bash
 uv run ruff check .
