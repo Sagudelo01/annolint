@@ -22,6 +22,7 @@ from .guidelines import (
     LLMConfig,
     lint_guidelines,
 )
+from .i18n import SUPPORTED_LANGS, resolve_lang, translate
 from .metrics import build_reliability_table, cohen_kappa, krippendorff_alpha
 from .models import CheckResult, Example, Issue, Severity
 from .render import report_to_dict, to_html, to_json, to_markdown
@@ -52,6 +53,7 @@ __all__ = [
     "NearLabelConflictCheck",
     "PIICheck",
     "QualityScore",
+    "SUPPORTED_LANGS",
     "Severity",
     "audit",
     "build_reliability_table",
@@ -61,7 +63,9 @@ __all__ = [
     "lint_guidelines",
     "load_dataset",
     "report_to_dict",
+    "resolve_lang",
     "score_report",
+    "translate",
     "to_html",
     "to_json",
     "to_markdown",

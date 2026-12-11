@@ -4,6 +4,7 @@ import html
 import json
 from datetime import UTC, datetime
 
+from .i18n import DEFAULT_LANG, dimension_label, severity_label, translate
 from .report import AuditReport
 from .scoring import QualityScore, score_report, severity_counts
 
@@ -45,24 +46,28 @@ def to_json(report: AuditReport, score: QualityScore | None = None) -> str:
     return json.dumps(report_to_dict(report, score), indent=2, ensure_ascii=False)
 
 
-def to_markdown(report: AuditReport, score: QualityScore | None = None) -> str:
+def to_markdown(
+    report: AuditReport, score: QualityScore | None = None, lang: str = DEFAULT_LANG
+) -> str:
     score = score or score_report(report)
     counts = severity_counts(report)
+    source = report.source or translate("report.unknown_source", lang)
+    issue_counts = ", ".join(f"{counts[s]} {severity_label(s, lang)}" for s in counts)
     lines = [
-        "# annolint report",
+        f"# {translate('report.title', lang)}",
         "",
-        f"- Dataset: `{report.source or 'unknown'}`",
-        f"- Examples: {report.example_count}",
-        f"- Quality score: **{score.overall}/100 ({score.grade})**",
-        f"- Issues: {counts['error']} error, {counts['warning']} warning, {counts['info']} info",
+        f"- {translate('report.dataset', lang)}: `{source}`",
+        f"- {translate('report.examples', lang)}: {report.example_count}",
+        f"- {translate('report.quality_score', lang)}: **{score.overall}/100 ({score.grade})**",
+        f"- {translate('report.issues', lang)}: {issue_counts}",
         "",
-        "## Score breakdown",
+        f"## {translate('report.score_breakdown', lang)}",
         "",
-        "| Dimension | Score |",
+        f"| {translate('report.dimension', lang)} | {translate('report.score', lang)} |",
         "| --- | --- |",
     ]
-    lines += [f"| {dim} | {val} |" for dim, val in score.components.items()]
-    lines += ["", "## Checks", ""]
+    lines += [f"| {dimension_label(dim, lang)} | {val} |" for dim, val in score.components.items()]
+    lines += ["", f"## {translate('report.checks', lang)}", ""]
 
     for result in report.results:
         lines.append(f"### {result.check}")
@@ -70,26 +75,33 @@ def to_markdown(report: AuditReport, score: QualityScore | None = None) -> str:
             lines.append(f"_{result.summary}_")
         if not result.issues:
             lines.append("")
-            lines.append("No issues.")
+            lines.append(translate("report.no_issues", lang))
             lines.append("")
             continue
         lines.append("")
         for issue in result.issues:
             refs = f" ({', '.join(issue.example_ids)})" if issue.example_ids else ""
-            lines.append(f"- **{issue.severity.value}** {issue.message}{refs}")
+            lines.append(f"- **{severity_label(issue.severity.value, lang)}** {issue.message}{refs}")
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
 
 
-def to_html(report: AuditReport, score: QualityScore | None = None) -> str:
+def to_html(
+    report: AuditReport, score: QualityScore | None = None, lang: str = DEFAULT_LANG
+) -> str:
     score = score or score_report(report)
     counts = severity_counts(report)
     generated = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
     color = _GRADE_COLOR.get(score.grade, "#57606a")
 
+    severity_header = html.escape(translate("report.severity", lang))
+    message_header = html.escape(translate("report.message", lang))
+    examples_header = html.escape(translate("report.examples", lang))
+
     components = "".join(
-        f'<div class="component"><span>{html.escape(dim)}</span><strong>{val}</strong></div>'
+        f'<div class="component"><span>{html.escape(dimension_label(dim, lang))}</span>'
+        f"<strong>{val}</strong></div>"
         for dim, val in score.components.items()
     )
 
@@ -99,24 +111,30 @@ def to_html(report: AuditReport, score: QualityScore | None = None) -> str:
         if result.issues:
             rows = "".join(
                 f"<tr><td><span class='sev sev-{issue.severity.value}'>"
-                f"{issue.severity.value}</span></td>"
+                f"{html.escape(severity_label(issue.severity.value, lang))}</span></td>"
                 f"<td>{html.escape(issue.message)}</td>"
                 f"<td>{html.escape(', '.join(issue.example_ids))}</td></tr>"
                 for issue in result.issues
             )
             body = (
-                "<table><thead><tr><th>Severity</th><th>Message</th><th>Examples</th>"
-                f"</tr></thead><tbody>{rows}</tbody></table>"
+                f"<table><thead><tr><th>{severity_header}</th><th>{message_header}</th>"
+                f"<th>{examples_header}</th></tr></thead><tbody>{rows}</tbody></table>"
             )
         else:
-            body = '<p class="clean">No issues.</p>'
+            body = f'<p class="clean">{html.escape(translate("report.no_issues", lang))}</p>'
         sections.append(
             f"<section><h2>{html.escape(result.check)} "
             f"<span class='count'>{len(result.issues)}</span></h2>{summary}{body}</section>"
         )
 
     return _HTML_TEMPLATE.format(
-        source=html.escape(report.source or "unknown"),
+        lang=html.escape(lang),
+        title=html.escape(translate("report.title", lang)),
+        examples_label=html.escape(translate("report.examples", lang)),
+        generated_label=html.escape(
+            translate("report.generated_by", lang, when=generated)
+        ),
+        source=html.escape(report.source or translate("report.unknown_source", lang)),
         examples=report.example_count,
         overall=score.overall,
         grade=score.grade,
@@ -124,18 +142,20 @@ def to_html(report: AuditReport, score: QualityScore | None = None) -> str:
         errors=counts["error"],
         warnings=counts["warning"],
         infos=counts["info"],
+        err_label=html.escape(severity_label("error", lang)),
+        warn_label=html.escape(severity_label("warning", lang)),
+        info_label=html.escape(severity_label("info", lang)),
         components=components,
         sections="".join(sections),
-        generated=generated,
     )
 
 
 _HTML_TEMPLATE = """<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>annolint report</title>
+<title>{title}</title>
 <style>
 :root {{ color-scheme: light; }}
 * {{ box-sizing: border-box; }}
@@ -184,24 +204,24 @@ footer {{ margin-top: 2rem; color: #8c959f; font-size: .8rem; text-align: center
 </head>
 <body>
 <main>
-<h1>Dataset quality report</h1>
+<h1>{title}</h1>
 <div class="card">
   <div class="head">
     <div class="badge"><strong>{overall}</strong><span>{grade}</span></div>
     <div class="meta">
       <div class="src">{source}</div>
-      <div>{examples} examples</div>
+      <div>{examples} {examples_label}</div>
       <div class="counts">
-        <span class="pill error">{errors} error</span>
-        <span class="pill warning">{warnings} warning</span>
-        <span class="pill info">{infos} info</span>
+        <span class="pill error">{errors} {err_label}</span>
+        <span class="pill warning">{warnings} {warn_label}</span>
+        <span class="pill info">{infos} {info_label}</span>
       </div>
     </div>
   </div>
   <div class="components">{components}</div>
 </div>
 {sections}
-<footer>Generated by annolint on {generated}</footer>
+<footer>{generated_label}</footer>
 </main>
 </body>
 </html>

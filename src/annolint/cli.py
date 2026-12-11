@@ -23,6 +23,7 @@ from .checks import (
 )
 from .dataset import DatasetError, load_dataset
 from .guidelines import GuidelineLintError, LLMConfig, lint_guidelines
+from .i18n import DEFAULT_LANG, dimension_label, resolve_lang, severity_label, translate
 from .models import Severity
 from .render import to_html, to_json, to_markdown
 from .report import AuditReport
@@ -44,6 +45,11 @@ class Format(StrEnum):
     HTML = "html"
 
 
+class Lang(StrEnum):
+    EN = "en"
+    ES = "es"
+
+
 def _version_callback(value: bool) -> None:
     if value:
         typer.echo(f"annolint {__version__}")
@@ -60,19 +66,21 @@ def main(
     pass
 
 
-def _text_report(report: AuditReport, score: QualityScore) -> str:
+def _text_report(report: AuditReport, score: QualityScore, lang: str = DEFAULT_LANG) -> str:
+    source = report.source or translate("report.unknown_source", lang)
     lines = [
-        f"Dataset: {report.source or '<unknown>'}",
-        f"Examples: {report.example_count}",
-        f"Score: {score.overall}/100 ({score.grade})",
+        f"{translate('report.dataset', lang)}: {source}",
+        f"{translate('report.examples', lang)}: {report.example_count}",
+        f"{translate('report.score', lang)}: {score.overall}/100 ({score.grade})",
     ]
-    components = "  ".join(f"{dim}={val}" for dim, val in score.components.items())
+    components = "  ".join(f"{dimension_label(d, lang)}={v}" for d, v in score.components.items())
     if components:
         lines.append(f"  {components}")
     counts = report.issues_by_severity()
-    lines.append("")
-    lines.append("Issues: " + ", ".join(f"{counts[sev]} {sev.value}" for sev in Severity))
+    issues = ", ".join(f"{counts[sev]} {severity_label(sev.value, lang)}" for sev in Severity)
+    lines += ["", f"{translate('report.issues', lang)}: {issues}"]
 
+    examples_label = translate("report.examples", lang).lower()
     for result in report.results:
         header = f"{result.check} ({len(result.issues)})"
         lines += ["", header, "-" * len(header)]
@@ -80,23 +88,23 @@ def _text_report(report: AuditReport, score: QualityScore) -> str:
             lines.append(f"  {result.summary}")
         if not result.issues:
             if not result.summary:
-                lines.append("  clean")
+                lines.append(f"  {translate('report.clean', lang)}")
             continue
         for issue in result.issues:
             lines.append(f"  [{_SEVERITY_MARK[issue.severity]}] {issue.message}")
             if issue.example_ids:
-                lines.append(f"         examples: {', '.join(issue.example_ids)}")
+                lines.append(f"         {examples_label}: {', '.join(issue.example_ids)}")
     return "\n".join(lines)
 
 
-def _render(report: AuditReport, score: QualityScore, fmt: Format) -> str:
+def _render(report: AuditReport, score: QualityScore, fmt: Format, lang: str) -> str:
     if fmt is Format.JSON:
         return to_json(report, score)
     if fmt is Format.MARKDOWN:
-        return to_markdown(report, score)
+        return to_markdown(report, score, lang)
     if fmt is Format.HTML:
-        return to_html(report, score)
-    return _text_report(report, score)
+        return to_html(report, score, lang)
+    return _text_report(report, score, lang)
 
 
 def _default_cli_checks(near_threshold: float) -> list[Check]:
@@ -112,13 +120,13 @@ def _default_cli_checks(near_threshold: float) -> list[Check]:
     ]
 
 
-def _write_and_open_html(report: AuditReport, score: QualityScore, path: Path) -> None:
-    path.write_text(to_html(report, score) + "\n", encoding="utf-8")
+def _write_and_open_html(
+    report: AuditReport, score: QualityScore, path: Path, lang: str
+) -> None:
+    path.write_text(to_html(report, score, lang) + "\n", encoding="utf-8")
     opened = webbrowser.open(path.resolve().as_uri())
-    if opened:
-        typer.echo(f"wrote HTML report to {path} and opened it in your browser")
-    else:
-        typer.echo(f"wrote HTML report to {path} (open it in a browser to view it)")
+    key = "cli.wrote_html_opened" if opened else "cli.wrote_html_only"
+    typer.echo(translate(key, lang, path=path))
 
 
 @app.command()
@@ -155,28 +163,33 @@ def check(
             help="Exit non-zero if errors are found.",
         ),
     ] = True,
+    lang: Annotated[
+        Lang | None,
+        typer.Option("--lang", help="Language for messages and reports (en or es)."),
+    ] = None,
 ) -> None:
     """Run the quality checks over a dataset and write a report.
 
     With --open the report is written as HTML and opened in your browser,
     regardless of --format.
     """
+    language = resolve_lang(lang.value if lang else None)
     try:
         data = load_dataset(dataset)
     except DatasetError as exc:
-        typer.secho(str(exc), fg=typer.colors.RED, err=True)
+        typer.secho(translate(exc.key, language, **exc.params), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
 
     report = audit(data, checks=_default_cli_checks(near_threshold))
     score = score_report(report)
 
     if open_browser:
-        _write_and_open_html(report, score, output or Path("annolint-report.html"))
+        _write_and_open_html(report, score, output or Path("annolint-report.html"), language)
     elif output is not None:
-        output.write_text(_render(report, score, fmt) + "\n", encoding="utf-8")
-        typer.echo(f"wrote {fmt.value} report to {output}")
+        output.write_text(_render(report, score, fmt, language) + "\n", encoding="utf-8")
+        typer.echo(translate("cli.wrote_report", language, fmt=fmt.value, path=output))
     else:
-        typer.echo(_render(report, score, fmt))
+        typer.echo(_render(report, score, fmt, language))
 
     if fail_on_error and report.has_errors:
         raise typer.Exit(code=1)
@@ -209,22 +222,27 @@ def demo(
             help="Near-duplicate similarity cutoff.",
         ),
     ] = 0.85,
+    lang: Annotated[
+        Lang | None,
+        typer.Option("--lang", help="Language for messages and reports (en or es)."),
+    ] = None,
 ) -> None:
     """Write a small example dataset with deliberate issues, check it, and open the report.
 
     Creates annolint-demo.csv in the current folder, runs the checks, and opens
     an HTML report so you can see what annolint finds.
     """
+    language = resolve_lang(lang.value if lang else None)
     dataset_path = Path("annolint-demo.csv")
     dataset_path.write_text(_DEMO_CSV, encoding="utf-8")
-    typer.echo(f"wrote example dataset to {dataset_path}")
+    typer.echo(translate("cli.wrote_dataset", language, path=dataset_path))
 
     report = audit(load_dataset(dataset_path), checks=_default_cli_checks(near_threshold))
     score = score_report(report)
     typer.echo("")
-    typer.echo(_text_report(report, score))
+    typer.echo(_text_report(report, score, language))
     typer.echo("")
-    _write_and_open_html(report, score, Path("annolint-demo-report.html"))
+    _write_and_open_html(report, score, Path("annolint-demo-report.html"), language)
 
 
 @app.command()
