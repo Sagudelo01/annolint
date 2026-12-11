@@ -30,19 +30,23 @@ class LabelConflictCheck:
         for (_, annotator), members in groups.items():
             labels = {label for _, label in members}
             if len(labels) > 1:
-                message = (
-                    f"identical input labeled {len(labels)} different ways: "
-                    + ", ".join(sorted(labels))
-                )
+                params: dict[str, object] = {
+                    "count": len(labels),
+                    "labels": ", ".join(sorted(labels)),
+                }
                 details: dict[str, object] = {"labels": sorted(labels)}
                 if annotator is not None:
-                    message += f" (annotator {annotator})"
+                    msg_key = "finding.label_conflicts_annotator"
+                    params["annotator"] = annotator
                     details["annotator"] = annotator
+                else:
+                    msg_key = "finding.label_conflicts"
                 issues.append(
                     Issue(
                         check=self.name,
                         severity=Severity.ERROR,
-                        message=message,
+                        message_key=msg_key,
+                        message_params=params,
                         example_ids=[ref for ref, _ in members],
                         details=details,
                     )
@@ -87,10 +91,12 @@ class NearLabelConflictCheck:
                     Issue(
                         check=self.name,
                         severity=Severity.ERROR,
-                        message=(
-                            f"{score:.0%}-similar inputs disagree: "
-                            f"{ex_a.label!r} vs {ex_b.label!r}"
-                        ),
+                        message_key="finding.near_label_conflicts",
+                        message_params={
+                            "percent": f"{score:.0%}",
+                            "label_a": ex_a.label,
+                            "label_b": ex_b.label,
+                        },
                         example_ids=[example_ref(ex_a, a), example_ref(ex_b, b)],
                         details={
                             "similarity": round(score, 4),

@@ -69,7 +69,8 @@ class AnnotatorAgreementCheck:
                 Issue(
                     check=self.name,
                     severity=Severity.WARNING,
-                    message=f"low inter-annotator agreement (alpha {alpha:.2f})",
+                    message_key="finding.low_agreement",
+                    message_params={"alpha": f"{alpha:.2f}"},
                     details={"krippendorff_alpha": round(alpha, 4)},
                 )
             )
@@ -169,10 +170,12 @@ class AnnotatorAgreementCheck:
                     Issue(
                         check=self.name,
                         severity=Severity.WARNING,
-                        message=(
-                            f"annotator {name!r} agrees with the majority {rate:.0%} of the "
-                            f"time, against a group mean of {mean:.0%}"
-                        ),
+                        message_key="finding.outlier_annotator",
+                        message_params={
+                            "annotator": name,
+                            "rate": f"{rate:.0%}",
+                            "mean": f"{mean:.0%}",
+                        },
                         details={
                             "annotator": name,
                             "majority_agreement": rate,

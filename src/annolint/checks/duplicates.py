@@ -29,16 +29,20 @@ class ExactDuplicateCheck:
         for (_, annotator), refs in groups.items():
             if len(refs) > 1:
                 redundant += len(refs) - 1
-                message = f"{len(refs)} examples share an identical input"
+                params: dict[str, object] = {"count": len(refs)}
                 details = {}
                 if annotator is not None:
-                    message += f" (annotator {annotator})"
+                    msg_key = "finding.exact_duplicates_annotator"
+                    params["annotator"] = annotator
                     details["annotator"] = annotator
+                else:
+                    msg_key = "finding.exact_duplicates"
                 issues.append(
                     Issue(
                         check=self.name,
                         severity=Severity.WARNING,
-                        message=message,
+                        message_key=msg_key,
+                        message_params=params,
                         example_ids=refs,
                         details=details,
                     )
@@ -76,7 +80,8 @@ class NearDuplicateCheck:
                     Issue(
                         check=self.name,
                         severity=Severity.WARNING,
-                        message=f"inputs are {score:.0%} similar",
+                        message_key="finding.near_duplicates",
+                        message_params={"percent": f"{score:.0%}"},
                         example_ids=[example_ref(dataset[a], a), example_ref(dataset[b], b)],
                         details={"similarity": round(score, 4)},
                     )

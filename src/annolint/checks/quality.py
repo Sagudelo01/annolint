@@ -40,10 +40,13 @@ class ClassImbalanceCheck:
                 Issue(
                     check=self.name,
                     severity=Severity.WARNING,
-                    message=(
-                        f"class imbalance {ratio:.1f}:1 — "
-                        f"smallest class {minority_label!r} has {minority_count} of {total}"
-                    ),
+                    message_key="finding.class_imbalance",
+                    message_params={
+                        "ratio": f"{ratio:.1f}",
+                        "label": minority_label,
+                        "count": minority_count,
+                        "total": total,
+                    },
                     details={"ratio": round(ratio, 2), "minority_label": minority_label},
                 )
             )
@@ -79,14 +82,21 @@ class LengthCheck:
             length = lengths[index]
             if not example.input.strip():
                 issues.append(
-                    Issue(self.name, Severity.ERROR, "empty input", example_ids=[ref])
+                    Issue(
+                        check=self.name,
+                        severity=Severity.ERROR,
+                        message_key="finding.length_empty",
+                        example_ids=[ref],
+                    )
                 )
             elif length <= self.short_tokens:
+                key = "finding.length_short_one" if length == 1 else "finding.length_short_many"
                 issues.append(
                     Issue(
-                        self.name,
-                        Severity.WARNING,
-                        f"very short input ({length} token{'s' if length != 1 else ''})",
+                        check=self.name,
+                        severity=Severity.WARNING,
+                        message_key=key,
+                        message_params={"count": length},
                         example_ids=[ref],
                     )
                 )
@@ -100,9 +110,10 @@ class LengthCheck:
                     if length > cutoff:
                         issues.append(
                             Issue(
-                                self.name,
-                                Severity.INFO,
-                                f"length outlier ({length} tokens, mean {avg:.0f})",
+                                check=self.name,
+                                severity=Severity.INFO,
+                                message_key="finding.length_outlier",
+                                message_params={"count": length, "mean": f"{avg:.0f}"},
                                 example_ids=[example_ref(dataset[index], index)],
                             )
                         )
@@ -165,7 +176,8 @@ class PIICheck:
                     Issue(
                         check=self.name,
                         severity=Severity.WARNING,
-                        message="possible PII: " + ", ".join(sorted(set(found))),
+                        message_key="finding.pii",
+                        message_params={"kinds": ", ".join(sorted(set(found)))},
                         example_ids=[example_ref(example, index)],
                         details={"kinds": sorted(set(found))},
                     )
