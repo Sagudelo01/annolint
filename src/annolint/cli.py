@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import sys
 import webbrowser
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from typer.main import get_command
 
 from . import __version__
 from .audit import audit
@@ -172,6 +174,16 @@ def check(
 
     With --open the report is written as HTML and opened in your browser,
     regardless of --format.
+
+    Examples:
+
+      annolint check data.csv
+
+      annolint check data.csv --open
+
+      annolint check data.csv --format json --output report.json
+
+      annolint check data.csv --lang es
     """
     language = resolve_lang(lang.value if lang else None)
     try:
@@ -231,6 +243,12 @@ def demo(
 
     Creates annolint-demo.csv in the current folder, runs the checks, and opens
     an HTML report so you can see what annolint finds.
+
+    Examples:
+
+      annolint demo
+
+      annolint demo --lang es
     """
     language = resolve_lang(lang.value if lang else None)
     dataset_path = Path("annolint-demo.csv")
@@ -306,3 +324,60 @@ def guidelines(
             typer.echo(f'         quote: "{finding.quote}"')
         if finding.suggestion:
             typer.echo(f"         fix: {finding.suggestion}")
+
+
+_COMMANDS = {"check", "demo", "guidelines"}
+_PASSTHROUGH = {"--help", "-h", "--version"}
+
+
+def _extract_lang(argv: list[str]) -> str:
+    if "--lang" in argv:
+        index = argv.index("--lang")
+        if index + 1 < len(argv):
+            return resolve_lang(argv[index + 1])
+    return resolve_lang(None)
+
+
+def _plan(argv: list[str]) -> tuple[str, object]:
+    """Decide how a bare ``annolint`` invocation should be handled.
+
+    Returns ``("guide", lang)`` to print the guide, or ``("app", args)`` with
+    the argument list to hand to the Typer app. A path as the first argument is
+    rewritten to ``check <args> --open``.
+    """
+    if not argv:
+        return ("guide", resolve_lang(None))
+    first = argv[0]
+    if first in _COMMANDS or first in _PASSTHROUGH:
+        return ("app", argv)
+    if first.startswith("-"):
+        return ("guide", _extract_lang(argv))
+    return ("app", ["check", *argv, "--open"])
+
+
+def guide_text(lang: str) -> str:
+    lines = [
+        translate("guide.tagline", lang),
+        "",
+        translate("guide.commands_header", lang),
+        "  annolint demo",
+        f"      {translate('guide.cmd_demo', lang)}",
+        "  annolint yourfile.csv",
+        f"      {translate('guide.cmd_file', lang)}",
+        "  annolint check yourfile.csv --format json",
+        f"      {translate('guide.cmd_json', lang)}",
+        "",
+        translate("guide.more_help", lang),
+    ]
+    return "\n".join(lines)
+
+
+def run() -> None:
+    """Console entry point that adds the bare-path shortcut and the guide."""
+    plan, payload = _plan(sys.argv[1:])
+    if plan == "guide":
+        assert isinstance(payload, str)
+        typer.echo(guide_text(payload))
+        return
+    assert isinstance(payload, list)
+    get_command(app)(args=payload)

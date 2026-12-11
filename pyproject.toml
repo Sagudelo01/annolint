@@ -28,7 +28,7 @@ Repository = "https://github.com/Sagudelo01/annolint"
 Issues = "https://github.com/Sagudelo01/annolint/issues"
 
 [project.scripts]
-annolint = "annolint.cli:app"
+annolint = "annolint.cli:run"
 
 [project.optional-dependencies]
 dev = [

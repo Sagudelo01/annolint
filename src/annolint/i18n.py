@@ -14,6 +14,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "cli.wrote_html_opened": "wrote HTML report to {path} and opened it in your browser",
         "cli.wrote_html_only": "wrote HTML report to {path} (open it in a browser to view it)",
         "cli.wrote_dataset": "wrote example dataset to {path}",
+        "guide.tagline": (
+            "annolint audits labeled and annotated datasets for quality issues and scores them."
+        ),
+        "guide.commands_header": "Common commands:",
+        "guide.cmd_demo": "try it on a generated example dataset",
+        "guide.cmd_file": "check your file and open an HTML report",
+        "guide.cmd_json": "print a machine-readable JSON report",
+        "guide.more_help": "Run 'annolint check --help' for all options.",
         "error.file_not_found": (
             "Could not find a dataset file at '{path}'. Check the path and try again."
         ),
@@ -59,6 +67,15 @@ CATALOG: dict[str, dict[str, str]] = {
             "se escribió el reporte HTML en {path} (ábrelo en un navegador para verlo)"
         ),
         "cli.wrote_dataset": "se escribió el dataset de ejemplo en {path}",
+        "guide.tagline": (
+            "annolint audita datasets etiquetados y anotados en busca de problemas de calidad "
+            "y los puntúa."
+        ),
+        "guide.commands_header": "Comandos comunes:",
+        "guide.cmd_demo": "pruébalo con un dataset de ejemplo generado",
+        "guide.cmd_file": "revisa tu archivo y abre un reporte HTML",
+        "guide.cmd_json": "imprime un reporte JSON legible por máquinas",
+        "guide.more_help": "Ejecuta 'annolint check --help' para ver todas las opciones.",
         "error.file_not_found": (
             "No se encontró el archivo de datos en '{path}'. Revisa la ruta e inténtalo de nuevo."
         ),
