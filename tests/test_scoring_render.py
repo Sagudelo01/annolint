@@ -57,7 +57,7 @@ def test_json_report_is_valid_and_structured():
 
 def test_markdown_contains_score_and_sections():
     md = to_markdown(audit(_clean()))
-    assert "# annolint report" in md
+    assert "# Dataset quality report" in md
     assert "Quality score" in md
     assert "## Checks" in md
 

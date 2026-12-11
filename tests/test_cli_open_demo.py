@@ -79,3 +79,47 @@ def test_friendly_unsupported_format_message(tmp_path):
     result = runner.invoke(app, ["check", str(bad)])
     assert result.exit_code == 2
     assert "supports these file types" in result.output
+
+
+def test_check_lang_es_text_output(tmp_path, monkeypatch):
+    monkeypatch.delenv("ANNOLINT_LANG", raising=False)
+    data = tmp_path / "data.csv"
+    data.write_text("text,label\nhello world,a\nbye now,b\n", encoding="utf-8")
+    result = runner.invoke(app, ["check", str(data), "--lang", "es"])
+    assert result.exit_code == 0
+    assert "Puntuación:" in result.output
+    assert "Problemas:" in result.output
+
+
+def test_check_json_stays_english_under_es(tmp_path, monkeypatch):
+    monkeypatch.setenv("ANNOLINT_LANG", "es")
+    data = tmp_path / "data.csv"
+    data.write_text("text,label\nhello world,a\nhello world,b\n", encoding="utf-8")
+    result = runner.invoke(app, ["check", str(data), "-f", "json", "--no-fail-on-error"])
+    assert '"grade"' in result.output
+    assert "exact_duplicates" in result.output or "label_conflicts" in result.output
+    assert "Puntuación" not in result.output
+
+
+def test_env_lang_applies_without_flag(tmp_path, monkeypatch):
+    monkeypatch.setenv("ANNOLINT_LANG", "es")
+    data = tmp_path / "data.csv"
+    data.write_text("text,label\nhello world,a\nbye now,b\n", encoding="utf-8")
+    result = runner.invoke(app, ["check", str(data)])
+    assert "Puntuación:" in result.output
+
+
+def test_error_message_translated_to_spanish():
+    result = runner.invoke(app, ["check", "no-such-file.csv", "--lang", "es"])
+    assert result.exit_code == 2
+    assert "No se encontró" in result.output
+
+
+def test_demo_lang_es(tmp_path, monkeypatch):
+    _patch_browser(monkeypatch)
+    monkeypatch.delenv("ANNOLINT_LANG", raising=False)
+    monkeypatch.chdir(tmp_path)
+    result = runner.invoke(app, ["demo", "--lang", "es"])
+    assert result.exit_code == 0
+    assert "Puntuación:" in result.output
+    assert Path("annolint-demo-report.html").exists()
