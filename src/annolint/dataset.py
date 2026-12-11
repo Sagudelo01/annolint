@@ -6,6 +6,7 @@ from collections.abc import Iterable, Iterator
 from pathlib import Path
 from typing import Any
 
+from .i18n import DEFAULT_LANG, translate
 from .models import Example
 
 INPUT_KEYS = ("input", "text", "sentence", "content", "prompt", "question")
@@ -15,7 +16,16 @@ ANNOTATOR_KEYS = ("annotator", "worker", "annotator_id", "rater", "user")
 
 
 class DatasetError(ValueError):
-    """Raised when a dataset cannot be parsed into examples."""
+    """Raised when a dataset cannot be parsed into examples.
+
+    The error carries a message ``key`` and ``params`` so the CLI can render it
+    in the user's language; its string form is the English message.
+    """
+
+    def __init__(self, key: str, **params: object) -> None:
+        self.key = key
+        self.params = params
+        super().__init__(translate(key, DEFAULT_LANG, **params))
 
 
 class Dataset:
@@ -53,10 +63,7 @@ def _first_present(row: dict[str, Any], keys: tuple[str, ...]) -> str | None:
 def _row_to_example(row: dict[str, Any], index: int) -> Example:
     input_key = _first_present(row, INPUT_KEYS)
     if input_key is None:
-        raise DatasetError(
-            f"Row {index + 1} has no text column. annolint looks for a column named one of: "
-            f"{', '.join(INPUT_KEYS)}. Rename your text column to one of these."
-        )
+        raise DatasetError("error.no_text_column", row=index + 1, columns=", ".join(INPUT_KEYS))
     label_key = _first_present(row, LABEL_KEYS)
     id_key = _first_present(row, ID_KEYS)
     annotator_key = _first_present(row, ANNOTATOR_KEYS)
@@ -83,7 +90,9 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
             try:
                 rows.append(json.loads(line))
             except json.JSONDecodeError as exc:
-                raise DatasetError(f"{path}:{line_no}: invalid JSON ({exc.msg})") from exc
+                raise DatasetError(
+                    "error.invalid_json", path=path, line=line_no, detail=exc.msg
+                ) from exc
     return rows
 
 
@@ -96,7 +105,7 @@ def _load_json(path: Path) -> list[dict[str, Any]]:
                 data = data[key]
                 break
     if not isinstance(data, list):
-        raise DatasetError(f"{path}: expected a JSON array of records")
+        raise DatasetError("error.expected_json_array", path=path)
     return data
 
 
@@ -122,21 +131,17 @@ def load_dataset(path: str | Path) -> Dataset:
     """
     path = Path(path)
     if not path.exists():
-        raise DatasetError(
-            f"Could not find a dataset file at '{path}'. Check the path and try again."
-        )
+        raise DatasetError("error.file_not_found", path=path)
 
     loader = _LOADERS.get(path.suffix.lower())
     if loader is None:
-        supported = ", ".join(sorted(_LOADERS))
         raise DatasetError(
-            f"Cannot read '{path.name}'. annolint supports these file types: {supported}. "
-            "Convert or rename your file to one of these."
+            "error.unsupported_format", name=path.name, supported=", ".join(sorted(_LOADERS))
         )
 
     rows = loader(path)
     if not rows:
-        raise DatasetError(f"The dataset '{path}' is empty, it has no records to check.")
+        raise DatasetError("error.empty_dataset", path=path)
 
     examples = [_row_to_example(row, i) for i, row in enumerate(rows)]
     return Dataset(examples, source=str(path))
