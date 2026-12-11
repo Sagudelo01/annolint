@@ -93,7 +93,7 @@ def _text_report(report: AuditReport, score: QualityScore, lang: str = DEFAULT_L
                 lines.append(f"  {translate('report.clean', lang)}")
             continue
         for issue in result.issues:
-            lines.append(f"  [{_SEVERITY_MARK[issue.severity]}] {issue.message}")
+            lines.append(f"  [{_SEVERITY_MARK[issue.severity]}] {issue.localized(lang)}")
             if issue.example_ids:
                 lines.append(f"         {examples_label}: {', '.join(issue.example_ids)}")
     return "\n".join(lines)

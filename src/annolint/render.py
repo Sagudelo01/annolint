@@ -81,7 +81,8 @@ def to_markdown(
         lines.append("")
         for issue in result.issues:
             refs = f" ({', '.join(issue.example_ids)})" if issue.example_ids else ""
-            lines.append(f"- **{severity_label(issue.severity.value, lang)}** {issue.message}{refs}")
+            label = severity_label(issue.severity.value, lang)
+            lines.append(f"- **{label}** {issue.localized(lang)}{refs}")
         lines.append("")
 
     return "\n".join(lines).rstrip() + "\n"
@@ -112,7 +113,7 @@ def to_html(
             rows = "".join(
                 f"<tr><td><span class='sev sev-{issue.severity.value}'>"
                 f"{html.escape(severity_label(issue.severity.value, lang))}</span></td>"
-                f"<td>{html.escape(issue.message)}</td>"
+                f"<td>{html.escape(issue.localized(lang))}</td>"
                 f"<td>{html.escape(', '.join(issue.example_ids))}</td></tr>"
                 for issue in result.issues
             )
