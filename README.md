@@ -57,6 +57,21 @@ annolint check samples/sentiment.jsonl --format json | jq .score
 Pass `--open` to write the HTML report and open it in your default browser; the
 path defaults to `annolint-report.html` when `--output` is not given.
 
+## Languages
+
+Messages and reports are available in English (the default) and Spanish. Choose
+the language with `--lang en|es` on `check` and `demo`, or set the
+`ANNOLINT_LANG` environment variable. The system locale is never auto-detected.
+
+```bash
+annolint check data.csv --lang es
+ANNOLINT_LANG=es annolint demo
+```
+
+Only the surrounding text is translated. JSON output, check names and the
+individual finding messages stay in English so reports remain machine-readable
+and stable for use in CI.
+
 ## Checks
 
 | Check | Severity | What it finds |
