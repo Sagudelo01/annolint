@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import webbrowser
 from enum import StrEnum
 from pathlib import Path
 from typing import Annotated
@@ -98,6 +99,28 @@ def _render(report: AuditReport, score: QualityScore, fmt: Format) -> str:
     return _text_report(report, score)
 
 
+def _default_cli_checks(near_threshold: float) -> list[Check]:
+    return [
+        ExactDuplicateCheck(),
+        NearDuplicateCheck(threshold=near_threshold),
+        LabelConflictCheck(),
+        NearLabelConflictCheck(threshold=near_threshold),
+        ClassImbalanceCheck(),
+        LengthCheck(),
+        PIICheck(),
+        AnnotatorAgreementCheck(),
+    ]
+
+
+def _write_and_open_html(report: AuditReport, score: QualityScore, path: Path) -> None:
+    path.write_text(to_html(report, score) + "\n", encoding="utf-8")
+    opened = webbrowser.open(path.resolve().as_uri())
+    if opened:
+        typer.echo(f"wrote HTML report to {path} and opened it in your browser")
+    else:
+        typer.echo(f"wrote HTML report to {path} (open it in a browser to view it)")
+
+
 @app.command()
 def check(
     dataset: Annotated[Path, typer.Argument(help="Path to a .jsonl, .json or .csv dataset.")],
@@ -109,6 +132,13 @@ def check(
         Path | None,
         typer.Option("--output", "-o", help="Write the report to a file instead of stdout."),
     ] = None,
+    open_browser: Annotated[
+        bool,
+        typer.Option(
+            "--open",
+            help="Write the HTML report (to --output or a default path) and open it in a browser.",
+        ),
+    ] = False,
     near_threshold: Annotated[
         float,
         typer.Option(
@@ -126,35 +156,75 @@ def check(
         ),
     ] = True,
 ) -> None:
-    """Run the quality checks over a dataset and write a report."""
+    """Run the quality checks over a dataset and write a report.
+
+    With --open the report is written as HTML and opened in your browser,
+    regardless of --format.
+    """
     try:
         data = load_dataset(dataset)
     except DatasetError as exc:
-        typer.secho(f"error: {exc}", fg=typer.colors.RED, err=True)
+        typer.secho(str(exc), fg=typer.colors.RED, err=True)
         raise typer.Exit(code=2) from exc
 
-    checks: list[Check] = [
-        ExactDuplicateCheck(),
-        NearDuplicateCheck(threshold=near_threshold),
-        LabelConflictCheck(),
-        NearLabelConflictCheck(threshold=near_threshold),
-        ClassImbalanceCheck(),
-        LengthCheck(),
-        PIICheck(),
-        AnnotatorAgreementCheck(),
-    ]
-    report = audit(data, checks=checks)
+    report = audit(data, checks=_default_cli_checks(near_threshold))
     score = score_report(report)
-    rendered = _render(report, score, fmt)
 
-    if output is not None:
-        output.write_text(rendered + "\n", encoding="utf-8")
+    if open_browser:
+        _write_and_open_html(report, score, output or Path("annolint-report.html"))
+    elif output is not None:
+        output.write_text(_render(report, score, fmt) + "\n", encoding="utf-8")
         typer.echo(f"wrote {fmt.value} report to {output}")
     else:
-        typer.echo(rendered)
+        typer.echo(_render(report, score, fmt))
 
     if fail_on_error and report.has_errors:
         raise typer.Exit(code=1)
+
+
+_DEMO_CSV = """id,text,label
+1,My order never arrived and support ignored me,complaint
+2,My order never arrived and support ignored me,complaint
+3,The app keeps crashing on startup after the update,bug
+4,The app keeps crashing on startup after the update again,bug
+5,Please cancel my subscription immediately,complaint
+6,Please cancel my subscription immediately,request
+7,How do I reset my password,question
+8,Email me at jane@example.com about the refund,question
+9,ok,complaint
+10,"   ",question
+11,Great service and very fast replies,praise
+12,I really like the new dashboard layout,praise
+"""
+
+
+@app.command()
+def demo(
+    near_threshold: Annotated[
+        float,
+        typer.Option(
+            "--near-threshold",
+            min=0.0,
+            max=1.0,
+            help="Near-duplicate similarity cutoff.",
+        ),
+    ] = 0.85,
+) -> None:
+    """Write a small example dataset with deliberate issues, check it, and open the report.
+
+    Creates annolint-demo.csv in the current folder, runs the checks, and opens
+    an HTML report so you can see what annolint finds.
+    """
+    dataset_path = Path("annolint-demo.csv")
+    dataset_path.write_text(_DEMO_CSV, encoding="utf-8")
+    typer.echo(f"wrote example dataset to {dataset_path}")
+
+    report = audit(load_dataset(dataset_path), checks=_default_cli_checks(near_threshold))
+    score = score_report(report)
+    typer.echo("")
+    typer.echo(_text_report(report, score))
+    typer.echo("")
+    _write_and_open_html(report, score, Path("annolint-demo-report.html"))
 
 
 @app.command()
