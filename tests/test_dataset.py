@@ -55,18 +55,18 @@ def test_json_array_with_wrapper_key(tmp_path):
 
 
 def test_missing_file(tmp_path):
-    with pytest.raises(DatasetError, match="not found"):
+    with pytest.raises(DatasetError, match="Could not find"):
         load_dataset(tmp_path / "nope.jsonl")
 
 
 def test_unsupported_extension(tmp_path):
     path = tmp_path / "d.txt"
     path.write_text("x", encoding="utf-8")
-    with pytest.raises(DatasetError, match="unsupported"):
+    with pytest.raises(DatasetError, match="supports these file types"):
         load_dataset(path)
 
 
 def test_missing_input_field(tmp_path):
     path = _write(tmp_path / "d.jsonl", [{"label": "c"}])
-    with pytest.raises(DatasetError, match="input field"):
+    with pytest.raises(DatasetError, match="no text column"):
         load_dataset(path)

@@ -54,8 +54,8 @@ def _row_to_example(row: dict[str, Any], index: int) -> Example:
     input_key = _first_present(row, INPUT_KEYS)
     if input_key is None:
         raise DatasetError(
-            f"record {index} has no recognizable input field "
-            f"(looked for one of {', '.join(INPUT_KEYS)})"
+            f"Row {index + 1} has no text column. annolint looks for a column named one of: "
+            f"{', '.join(INPUT_KEYS)}. Rename your text column to one of these."
         )
     label_key = _first_present(row, LABEL_KEYS)
     id_key = _first_present(row, ID_KEYS)
@@ -122,16 +122,21 @@ def load_dataset(path: str | Path) -> Dataset:
     """
     path = Path(path)
     if not path.exists():
-        raise DatasetError(f"{path}: file not found")
+        raise DatasetError(
+            f"Could not find a dataset file at '{path}'. Check the path and try again."
+        )
 
     loader = _LOADERS.get(path.suffix.lower())
     if loader is None:
         supported = ", ".join(sorted(_LOADERS))
-        raise DatasetError(f"{path}: unsupported extension (supported: {supported})")
+        raise DatasetError(
+            f"Cannot read '{path.name}'. annolint supports these file types: {supported}. "
+            "Convert or rename your file to one of these."
+        )
 
     rows = loader(path)
     if not rows:
-        raise DatasetError(f"{path}: no records found")
+        raise DatasetError(f"The dataset '{path}' is empty, it has no records to check.")
 
     examples = [_row_to_example(row, i) for i, row in enumerate(rows)]
     return Dataset(examples, source=str(path))
