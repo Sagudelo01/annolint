@@ -22,8 +22,13 @@ pip install annolint
 annolint demo
 
 # Audit your own dataset and open the HTML report in your browser:
-annolint check yourfile.csv --open
+annolint yourfile.csv
 ```
+
+Passing a file as the first argument is shorthand for
+`annolint check yourfile.csv --open`: it runs the checks, writes an HTML report
+and opens it. Run `annolint` with no arguments for a short guide, and
+`annolint check --help` for all options.
 
 `annolint demo` writes a small example dataset with deliberate problems, checks
 it, and opens an HTML report so you can see what the tool finds. A copy of a
